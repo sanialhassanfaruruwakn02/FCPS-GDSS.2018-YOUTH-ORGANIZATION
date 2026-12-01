@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073b78">
+<title>FCPS & GDSS.2018 — Rajistar Kuɗin Wata</title>
+<style>
+:root{--navy:#073b78;--blue:#0756a5;--green:#16834b;--gold:#e7b92e;--ink:#14243a;--muted:#64748b;--bg:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#062c60,#0870b7);color:white;padding:22px 16px}
+.head{max-width:1100px;margin:auto;display:flex;align-items:center;gap:16px}.logo{width:70px;height:70px;object-fit:contain;background:white;border-radius:50%;padding:3px}
+h1{font-size:clamp(19px,4vw,27px);margin:0 0 5px}.sub{opacity:.9;font-size:13px}
+main{max-width:1100px;margin:20px auto;padding:0 14px}
+.notice{background:#fff8df;border:1px solid #f1d77d;padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stat,.panel{background:white;border:1px solid #e4eaf2;border-radius:15px;padding:16px;box-shadow:0 3px 12px #10294a0a}
+.stat small{display:block;color:var(--muted);margin-bottom:6px}.stat strong{font-size:22px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+input,select,button{font:inherit;border-radius:9px;padding:10px 12px;border:1px solid #d6deea;background:white}
+input[type=search]{flex:1;min-width:170px}button{background:var(--navy);color:white;border:0;font-weight:650;cursor:pointer}
+button.secondary{background:#eaf1fa;color:var(--navy)}button.good{background:var(--green)}button.warn{background:#a33b2b}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #edf0f5;font-size:14px}th{color:#52647b;background:#f8fafc}
+.pill{display:inline-block;border-radius:20px;padding:4px 9px;background:#eef2f7;color:#475569;font-size:12px}
+input.proof{width:150px;padding:7px}.amount{font-weight:700}.empty{text-align:center;color:var(--muted);padding:22px}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:12px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}.head{align-items:flex-start}.logo{width:56px;height:56px}}
+@media print{body{background:white}header{padding:10px}.toolbar,.notice button,button{display:none!important}.panel,.stat{box-shadow:none}main{max-width:none}.tablewrap{overflow:visible}table{min-width:0}input.proof{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header><div class="head">
+<img class="logo" src="logo.png" alt="Tambarin ƙungiya" onerror="this.style.display='none'">
+<div><h1>FCPS & GDSS.2018 YOUTH ORGANIZATION</h1><div class="sub">Rajistar kuɗin wata-wata • ₦1,500 kowane memba</div></div>
+</div></header>
+<main>
+<div class="notice"><b>Bayani:</b> Wannan sigar tana adana bayanai a browser/wayar da aka yi amfani da ita (local storage). Ba ta da online database ko login. Kada a ɗauke ta a matsayin amintaccen tsarin online har sai an haɗa database da tsaron shiga.</div>
+<div class="stats">
+<div class="stat"><small>Yawan membobi</small><strong id="count">27</strong></div>
+<div class="stat"><small>Kuɗin kowane wata</small><strong>₦1,500</strong></div>
+<div class="stat"><small>Jimillar kuɗin da aka biya</small><strong id="paidTotal">₦0</strong></div>
+</div>
+<section class="panel">
+<h2 style="margin:0">Rajistar membobi</h2>
+<div class="toolbar">
+<input id="search" type="search" placeholder="Nemo sunan memba...">
+<select id="month" aria-label="Watan rajista"><option value="2026-11">Nuwamba 2026</option><option value="2026-12">Disamba 2026</option><option value="2027-01">Janairu 2027</option><option value="2027-02">Fabrairu 2027</option><option value="2027-03">Maris 2027</option><option value="2027-04">Afrilu 2027</option><option value="2027-05">Mayu 2027</option><option value="2027-06">Yuni 2027</option><option value="2027-07">Yuli 2027</option><option value="2027-08">Agusta 2027</option><option value="2027-09">Satumba 2027</option><option value="2027-10">Oktoba 2027</option></select>
+<button class="secondary" id="printBtn">Buga rajista</button><button id="csvBtn">Fitar da CSV</button>
+</div>
+<div class="toolbar"><button class="good" id="allPaid">Alama: duk sun biya</button><button class="warn" id="allUnpaid">Mayar da duk ba a biya ba</button></div>
+<div class="tablewrap"><table><thead><tr><th>Lamba</th><th>Sunan memba</th><th>Kuɗi</th><th>Matsayi</th><th>Shaidar biya / bayanin</th><th>Aiki</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="summary" class="sub"></p>
+</section>
+</main>
+<footer>FCPS & GDSS.2018 YOUTH ORGANIZATION • Unity is our strength</footer>
+<script>
+const MONTHLY_FEE=1500;
+const STORAGE_KEY='fcps2018_dues_v1';
+/* Sunayen membobi da mukamansu kamar yadda aka bayar. */
+const members=[
+ {id:'01',name:'SANI ALHASSAN (Chairman)',monthly_fee:MONTHLY_FEE},
+ {id:'02',name:'HUDU SHEHU SULAIMAN (S.A)',monthly_fee:MONTHLY_FEE},
+ {id:'03',name:'ALI SALE',monthly_fee:MONTHLY_FEE},
+ {id:'04',name:"SUMA'ILA A ABDULLAH",monthly_fee:MONTHLY_FEE},
+ {id:'05',name:'MUSBAHU DASHIRU (P.R.O)',monthly_fee:MONTHLY_FEE},
+ {id:'06',name:'IBRAHIM BELLO DIKKO (S.A)',monthly_fee:MONTHLY_FEE},
+ {id:'07',name:'IBRAHIM ALI YOU (Judge)',monthly_fee:MONTHLY_FEE},
+ {id:'08',name:'MUSA A. AKILU (Treasurer)',monthly_fee:MONTHLY_FEE},
+ {id:'09',name:'IBRAHIM BALA (Auditor)',monthly_fee:MONTHLY_FEE},
+ {id:'10',name:'ABDULLAHI GARBA',monthly_fee:MONTHLY_FEE},
+ {id:'11',name:'BASHIR ISYAKU (Secretary)',monthly_fee:MONTHLY_FEE},
+ {id:'12',name:"SALUHU SA'IDU",monthly_fee:MONTHLY_FEE},
+ {id:'13',name:'IBRAHIM IMAMU',monthly_fee:MONTHLY_FEE},
+ {id:'14',name:'HALADU ABBA',monthly_fee:MONTHLY_FEE},
+ {id:'15',name:'BUHARI ALI (P.R.O)',monthly_fee:MONTHLY_FEE},
+ {id:'16',name:'ABUBAKAR SHEHU',monthly_fee:MONTHLY_FEE},
+ {id:'17',name:"SHU'AIBU MUHD",monthly_fee:MONTHLY_FEE},
+ {id:'18',name:'MESARA ALI',monthly_fee:MONTHLY_FEE},
+ {id:'19',name:'ABUBAKAR SHITU',monthly_fee:MONTHLY_FEE},
+ {id:'20',name:'AHMAD ABBA',monthly_fee:MONTHLY_FEE},
+ {id:'21',name:"USAMA SHU'AIBU",monthly_fee:MONTHLY_FEE},
+ {id:'22',name:"IDRIS RABI'U",monthly_fee:MONTHLY_FEE},
+ {id:'23',name:'ABBA HARUNA',monthly_fee:MONTHLY_FEE},
+ {id:'24',name:'MUBARAK HUSAINI',monthly_fee:MONTHLY_FEE},
+ {id:'25',name:'LAMARA HARUNA',monthly_fee:MONTHLY_FEE},
+ {id:'26',name:'KAMALU ABDULLAHI',monthly_fee:MONTHLY_FEE},
+ {id:'27',name:'ABUBAKAR MUHAMMED',monthly_fee:MONTHLY_FEE}
+];
+let records={};
+try{records=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){records={}}
+const fmt=n=>'₦'+Number(n||0).toLocaleString('en-NG');
+const monthEl=document.getElementById('month');
+function key(id){return monthEl.value+'_'+id}
+function record(id){return records[key(id)]||{paid:false,proof:''}}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}catch(e){alert('Ba a iya adana bayanan a wannan browser ba.');}}
+function render(){
+ const q=document.getElementById('search').value.trim().toLowerCase(),body=document.getElementById('rows');body.innerHTML='';
+ let paid=0,paidCount=0;
+ members.forEach(m=>{if(record(m.id).paid){paid+=MONTHLY_FEE;paidCount++}});
+ document.getElementById('count').textContent=members.length;
+ document.getElementById('paidTotal').textContent=fmt(paid);
+ document.getElementById('summary').textContent=`${paidCount} sun biya • ${members.length-paidCount} ba su biya ba • Ana sa ran ${fmt(members.length*MONTHLY_FEE)} a wannan watan.`;
+ members.filter(m=>m.name.toLowerCase().includes(q)).forEach(m=>{
+  const r=record(m.id),tr=document.createElement('tr');
+  tr.innerHTML=`<td>${m.id}</td><td><b></b></td><td class="amount">${fmt(m.monthly_fee)}</td><td><span class="pill">${r.paid?'An biya':'Ba a biya ba'}</span></td><td><input class="proof" aria-label="Shaidar biya" placeholder="Lambar rasit/bayani"></td><td><button class="${r.paid?'secondary':'good'}">${r.paid?'Soke biya':'Tabbatar biya'}</button></td>`;
+  tr.querySelector('b').textContent=m.name;
+  const proof=tr.querySelector('input');proof.value=r.proof||'';
+  proof.addEventListener('change',()=>{const x=record(m.id);x.proof=proof.value;records[key(m.id)]=x;save()});
+  tr.querySelector('button').addEventListener('click',()=>{const x=record(m.id);x.paid=!x.paid;records[key(m.id)]=x;save();render()});
+  body.appendChild(tr);
+ });
+ if(!body.children.length)body.innerHTML='<tr><td colspan="6" class="empty">Ba a samu memba da wannan suna ba.</td></tr>';
+}
+document.getElementById('search').addEventListener('input',render);
+monthEl.addEventListener('change',render);
+document.getElementById('printBtn').addEventListener('click',()=>window.print());
+document.getElementById('allPaid').addEventListener('click',()=>{if(confirm('A tabbatar da cewa duk membobi sun biya wannan watan?')){members.forEach(m=>records[key(m.id)]={paid:true,proof:record(m.id).proof||''});save();render()}});
+document.getElementById('allUnpaid').addEventListener('click',()=>{if(confirm('A mayar da duk membobi ba a biya ba?')){members.forEach(m=>records[key(m.id)]={paid:false,proof:record(m.id).proof||''});save();render()}});
+document.getElementById('csvBtn').addEventListener('click',()=>{
+ const rows=[['Month','Member ID','Name','Monthly fee','Paid','Payment proof'],...members.map(m=>{const r=record(m.id);return[monthEl.value,m.id,m.name,m.monthly_fee,r.paid?'Yes':'No',r.proof||'']})];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='FCPS_Dues_'+monthEl.value+'.csv';a.click();URL.revokeObjectURL(url);
+});
+render();
+</script>
+</body></html>

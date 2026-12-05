@@ -9,22 +9,23 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f6f2;color:#173b2a}
 header{background:#075b35;color:white;text-align:center;padding:22px 12px}
-header h2{margin:0 0 8px}
+header h2{margin:0 0 8px;font-size:21px}
 main{max-width:950px;margin:20px auto;padding:12px}
 .card{background:white;padding:18px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
-input,button,select{width:100%;padding:12px;margin:7px 0;border:1px solid #bbb;border-radius:7px;font-size:16px}
+input,button{width:100%;padding:12px;margin:7px 0;border:1px solid #bbb;border-radius:7px;font-size:16px}
 button{background:#08733f;color:white;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#555}
-button.danger{background:#a22}
-table{width:100%;border-collapse:collapse;background:white}
-th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:14px}
-th{background:#e5f2e9}
-.tablewrap{overflow-x:auto}
-.paid{color:green;font-weight:bold}
-.unpaid{color:#b22;font-weight:bold}
 .small{font-size:13px;color:#555}
 .hidden{display:none}
-#message{padding:10px;font-weight:bold}
+#message{padding:10px;font-weight:bold;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:white;min-width:680px}
+th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:14px;vertical-align:top}
+th{background:#e5f2e9}
+td input{min-width:140px}
+.paid{color:green;font-weight:bold}
+.unpaid{color:#b22;font-weight:bold}
+.stats{font-size:16px;line-height:1.8}
 </style>
 </head>
 <body>
@@ -34,13 +35,13 @@ th{background:#e5f2e9}
 </header>
 
 <main>
-<div id="message"></div>
+<div id="message" role="status" aria-live="polite"></div>
 
 <section id="loginBox" class="card">
 <h3>Shiga Cikin Tsarin (Login)</h3>
-<input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Shiga</button>
+<input id="email" type="email" placeholder="Email" autocomplete="username">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button id="loginButton" onclick="login()">Shiga</button>
 <p class="small">Shiga da email da password na asusun da aka yi rajista a Supabase.</p>
 </section>
 
@@ -52,12 +53,14 @@ th{background:#e5f2e9}
 
 <div class="card">
 <h3>Rahoton Kuɗaɗen Wata</h3>
-<label>Zaɓi wata:</label>
+<label for="month">Zaɓi wata:</label>
 <input type="month" id="month">
+<div class="stats">
 <p>Jimillar membobi: <b id="totalMembers">0</b></p>
 <p>Waɗanda suka biya: <b id="paidCount">0</b></p>
 <p>Waɗanda ba su biya ba: <b id="unpaidCount">0</b></p>
 <p>Jimillar kuɗin da aka biya: <b id="paidAmount">₦0</b></p>
+</div>
 </div>
 
 <div class="card">
@@ -73,7 +76,9 @@ th{background:#e5f2e9}
 <input id="search" placeholder="Nemo memba..." oninput="renderMembers()">
 <div class="tablewrap">
 <table>
-<thead><tr><th>Lambar Memba / Suna</th><th>Matsayi</th><th>Halin Biyan Kuɗi</th><th>Shaidar Biya</th><th>Aiki</th></tr></thead>
+<thead>
+<tr><th>Lambar Memba / Suna</th><th>Matsayi</th><th>Halin Biyan Kuɗi</th><th>Shaidar Biya</th><th>Aiki</th></tr>
+</thead>
 <tbody id="membersTable"></tbody>
 </table>
 </div>
@@ -89,10 +94,21 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let members = [];
 let contributions = [];
-let selectedMonth = new Date().toISOString().slice(0,7);
+let selectedMonth = localMonth();
+
+function localMonth(){
+  const now = new Date();
+  return now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
+}
+
+// Supabase payment_month column is DATE, so store the first day of the selected month.
+function monthAsDate(month){
+  return month + "-01";
+}
 
 document.getElementById("month").value = selectedMonth;
 document.getElementById("month").addEventListener("change", async e => {
+  if(!e.target.value) return;
   selectedMonth = e.target.value;
   await loadContributions();
   renderMembers();
@@ -109,14 +125,17 @@ async function login(){
   const password=document.getElementById("password").value;
   if(!email || !password){message("Shigar da email da password.",true);return;}
   message("Ana ƙoƙarin shiga...");
+  document.getElementById("loginButton").disabled=true;
   const {data,error}=await db.auth.signInWithPassword({email,password});
+  document.getElementById("loginButton").disabled=false;
   if(error){message("An kasa shiga: "+error.message,true);return;}
   currentUser=data.user;
   await startApp();
 }
 
 async function logout(){
-  await db.auth.signOut();
+  const {error}=await db.auth.signOut();
+  if(error){message("An kasa fita: "+error.message,true);return;}
   currentUser=null;
   document.getElementById("app").classList.add("hidden");
   document.getElementById("loginBox").classList.remove("hidden");
@@ -143,9 +162,10 @@ async function loadMembers(){
 }
 
 async function loadContributions(){
+  const monthDate=monthAsDate(selectedMonth);
   const {data,error}=await db.from("monthly_contributions")
     .select("id,member_id,payment_month,amount,payment_status,proof_url")
-    .eq("payment_month",selectedMonth);
+    .eq("payment_month",monthDate);
   if(error){message("Kuskuren karanta kuɗi: "+error.message,true);return;}
   contributions=data||[];
 }
@@ -156,63 +176,84 @@ function contributionFor(memberId){
 
 function renderMembers(){
   const tbody=document.getElementById("membersTable");
-  const search=document.getElementById("search").value.toLowerCase();
+  const search=document.getElementById("search").value.toLowerCase().trim();
   tbody.innerHTML="";
   let paid=0, unpaid=0, amount=0;
+
+  // Calculate totals for all members, not only filtered search results.
+  members.forEach(m=>{
+    const c=contributionFor(m.id);
+    if(c && c.payment_status==="paid"){paid++;amount+=Number(c.amount||1500);}
+    else{unpaid++;}
+  });
 
   members.filter(m=>(m.full_name||"").toLowerCase().includes(search) ||
     (m.member_code||"").toLowerCase().includes(search))
   .forEach(m=>{
     const c=contributionFor(m.id);
-    const isPaid=c && c.payment_status==="paid";
-    if(isPaid){paid++;amount+=Number(c.amount||1500);} else {unpaid++;}
+    const isPaid=!!(c && c.payment_status==="paid");
     const tr=document.createElement("tr");
+
     const name=document.createElement("td");
     name.textContent=(m.member_code||"") + " — " + (m.full_name||"");
+
     const position=document.createElement("td");
     position.textContent=m.position||"—";
+
     const status=document.createElement("td");
     status.textContent=isPaid?"AN BIYA":"BA A BIYA BA";
     status.className=isPaid?"paid":"unpaid";
+
     const proof=document.createElement("td");
     const proofInput=document.createElement("input");
     proofInput.placeholder="Shaidar biya / link";
     proofInput.value=c?.proof_url||"";
     proof.appendChild(proofInput);
+
     const action=document.createElement("td");
     const btn=document.createElement("button");
     btn.textContent=isPaid?"Ajiye / Gyara":"Tabbatar da Biya";
-    btn.onclick=()=>savePayment(m.id,isPaid?"paid":"paid",proofInput.value);
+    btn.onclick=()=>savePayment(m.id,"paid",proofInput.value);
+
     const unpaidBtn=document.createElement("button");
     unpaidBtn.textContent="Alama: Ba a biya ba";
     unpaidBtn.className="secondary";
     unpaidBtn.onclick=()=>savePayment(m.id,"unpaid",proofInput.value);
+
     action.append(btn,unpaidBtn);
     tr.append(name,position,status,proof,action);
     tbody.appendChild(tr);
   });
 
   document.getElementById("paidCount").textContent=paid;
-  document.getElementById("unpaidCount").textContent=members.length-paid;
+  document.getElementById("unpaidCount").textContent=unpaid;
   document.getElementById("paidAmount").textContent="₦"+amount.toLocaleString("en-NG");
 }
 
 async function savePayment(memberId,status,proof){
+  if(!currentUser){message("Da fatan za a sake shiga.",true);return;}
   const row={
     member_id:memberId,
-    payment_month:selectedMonth,
+    payment_month:monthAsDate(selectedMonth),
     amount:1500,
     payment_status:status,
-    proof_url:proof||null,
+    proof_url:proof.trim()||null,
     recorded_by:currentUser.id,
     updated_at:new Date().toISOString()
   };
+
+  message("Ana ajiye bayanin biyan kuɗi...");
   const {error}=await db.from("monthly_contributions")
     .upsert(row,{onConflict:"member_id,payment_month"});
-  if(error){message("Ba a iya ajiye biyan kuɗi ba: "+error.message,true);return;}
-  message("An ajiye bayanin biyan kuɗi.");
+
+  if(error){
+    message("Ba a iya ajiye biyan kuɗi ba: "+error.message,true);
+    return;
+  }
+
   await loadContributions();
   renderMembers();
+  message(status==="paid"?"An tabbatar da biya kuma an ajiye shi.":"An yi alama cewa ba a biya ba.");
 }
 
 async function addMember(){
@@ -231,10 +272,12 @@ async function addMember(){
     next=(Number.isNaN(last)?0:last)+1;
   }
   const member_code="FCPS-"+String(next).padStart(3,"0");
+
   const {error:insertError}=await db.from("members").insert({
     member_code,full_name,position:position||null,phone:phone||null,status:"active"
   });
   if(insertError){message("An kasa ƙara memba: "+insertError.message,true);return;}
+
   document.getElementById("newName").value="";
   document.getElementById("newPosition").value="";
   document.getElementById("newPhone").value="";
@@ -243,7 +286,8 @@ async function addMember(){
   renderMembers();
 }
 
-db.auth.getSession().then(async ({data})=>{
+db.auth.getSession().then(async ({data,error})=>{
+  if(error){message("Kuskuren duba zaman shiga: "+error.message,true);return;}
   if(data.session){
     currentUser=data.session.user;
     await startApp();

@@ -13,8 +13,7 @@ input,button{width:100%;padding:12px;margin:7px 0;border:1px solid #bbb;border-r
 button{background:#08733f;color:white;border:0;font-weight:bold;cursor:pointer}button.secondary{background:#555}button:disabled{opacity:.6}
 .small{font-size:13px;color:#555}.hidden{display:none}#message{padding:10px;font-weight:bold;overflow-wrap:anywhere}
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:white;min-width:720px}
-th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:14px;vertical-align:top}th{background:#e5f2e9}
-td input{min-width:140px}td input[type=file]{min-width:190px;font-size:13px}.paid{color:green;font-weight:bold}.unpaid{color:#b22;font-weight:bold}
+th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:14px;vertical-align:top}td input{min-width:140px}td input[type=file]{min-width:190px;font-size:13px}.paid{color:green;font-weight:bold}.unpaid{color:#b22;font-weight:bold}
 .stats{font-size:16px;line-height:1.8}.proof-link{display:inline-block;margin:5px 0;color:#075b35;font-weight:bold}
 </style>
 </head>
@@ -68,11 +67,29 @@ async function loadMembers(){const {data,error}=await db.from("members").select(
 async function loadContributions(){const {data,error}=await db.from("monthly_contributions").select("id,member_id,payment_month,amount,payment_status,proof_url").eq("payment_month",monthAsDate(selectedMonth));
  if(error){message("Kuskuren karanta kuɗi: "+error.message,true);return}contributions=data||[]}
 function contributionFor(id){return contributions.find(c=>c.member_id===id)}
-async function addProofLink(cell,path){
- if(!path)return;const a=document.createElement("a");a.className="proof-link";a.target="_blank";a.rel="noopener noreferrer";a.textContent="Duba shaidar biya";cell.appendChild(a);
- if(!/^https?:\/\//i.test(path)){const {data,error}=await db.storage.from(PROOF_BUCKET).createSignedUrl(path,3600);
-  if(error){a.textContent="Ba a iya buɗe hoton ba";return}a.href=data.signedUrl
- }else{a.href=path}
+
+/* Gyaran View Proof: a buɗe sabon shafi nan take domin browser kada ya toshe shi,
+   sannan a samo signed URL daga Supabase. */
+function addProofLink(cell,path){
+ if(!path)return;
+ const btn=document.createElement("button");
+ btn.type="button";btn.className="proof-link";btn.textContent="Duba shaidar biya";
+ btn.onclick=async()=>{
+  let proofTab=null;
+  if(/^https?:\/\//i.test(path)){window.open(path,"_blank","noopener");return}
+  proofTab=window.open("about:blank","_blank");
+  if(!proofTab){message("Browser ya hana buɗe sabon shafi. Ka ba browser izinin pop-ups.",true);return}
+  proofTab.document.write("<p style='font-family:Arial;padding:20px'>Ana buɗe hoton shaida...</p>");
+  btn.disabled=true;message("Ana neman hoton shaidar biya...");
+  try{
+   const {data,error}=await db.storage.from(PROOF_BUCKET).createSignedUrl(path,3600);
+   if(error||!data?.signedUrl){proofTab.close();message("An kasa buɗe hoton: "+(error?.message||"Ba a samu hanyar hoton ba."),true);return}
+   proofTab.location.href=data.signedUrl;
+   message("An buɗe shaidar biya.")
+  }catch(err){if(proofTab&&!proofTab.closed)proofTab.close();message("Kuskuren buɗe hoto: "+err.message,true)}
+  finally{btn.disabled=false}
+ };
+ cell.appendChild(btn)
 }
 function renderMembers(){
  const tbody=document.getElementById("membersTable"),search=document.getElementById("search").value.toLowerCase().trim();tbody.innerHTML="";
@@ -102,6 +119,8 @@ async function savePayment(memberId,status,proofText,proofFile){
   message("Ana loda hoton shaidar biya...");
   const {data,error}=await db.storage.from(PROOF_BUCKET).upload(objectPath,proofFile,{cacheControl:"3600",upsert:false,contentType:proofFile.type});
   if(error){message("An kasa loda hoton: "+error.message,true);return}proofPath=data.path
+ } else if(!proofPath) {
+  const old=contributionFor(memberId);proofPath=old?.proof_url||null;
  }
  const row={member_id:memberId,payment_month:monthAsDate(selectedMonth),amount:1500,payment_status:status,proof_url:proofPath,recorded_by:currentUser.id,updated_at:new Date().toISOString()};
  message("Ana ajiye bayanin biyan kuɗi...");

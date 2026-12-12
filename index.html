@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#075b35">
 <title>FCPS & GDSS 2018 Youth Organization</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -142,6 +145,14 @@ async function addMember(){
 }
 db.auth.getSession().then(async({data,error})=>{if(error){message("Kuskuren duba zaman shiga: "+error.message,true);return}
  if(data.session){currentUser=data.session.user;await startApp()}})
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .catch(error => console.error("App setup:", error));
+  });
+}
 </script>
 </body>
 </html>

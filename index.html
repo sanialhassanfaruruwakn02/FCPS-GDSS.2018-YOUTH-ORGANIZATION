@@ -3,156 +3,221 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#075b35">
 <title>FCPS & GDSS 2018 Youth Organization</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f2f6f2;color:#173b2a}
-header{background:#075b35;color:white;text-align:center;padding:22px 12px}header h2{margin:0 0 8px;font-size:21px}
-main{max-width:950px;margin:20px auto;padding:12px}.card{background:white;padding:18px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
-input,button{width:100%;padding:12px;margin:7px 0;border:1px solid #bbb;border-radius:7px;font-size:16px}
-button{background:#08733f;color:white;border:0;font-weight:bold;cursor:pointer}button.secondary{background:#555}button:disabled{opacity:.6}
-.small{font-size:13px;color:#555}.hidden{display:none}#message{padding:10px;font-weight:bold;overflow-wrap:anywhere}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:white;min-width:720px}
-th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:14px;vertical-align:top}td input{min-width:140px}td input[type=file]{min-width:190px;font-size:13px}.paid{color:green;font-weight:bold}.unpaid{color:#b22;font-weight:bold}
-.stats{font-size:16px;line-height:1.8}.proof-link{display:inline-block;margin:5px 0;color:#075b35;font-weight:bold}
+header{background:#075b35;color:#fff;text-align:center;padding:22px 12px}header h2{margin:0 0 8px;font-size:21px}
+main{max-width:1050px;margin:18px auto;padding:12px}.card{background:#fff;padding:18px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
+input,button,select{width:100%;padding:12px;margin:7px 0;border:1px solid #bbb;border-radius:7px;font-size:16px}
+button{background:#08733f;color:#fff;border:0;font-weight:bold;cursor:pointer}button.secondary{background:#555}button.danger{background:#a22}button:disabled{opacity:.6}
+.small{font-size:13px;color:#555}.hidden{display:none!important}#message{padding:10px;font-weight:bold;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left;font-size:14px;vertical-align:top}
+.stats{font-size:16px;line-height:1.8}.paid{color:green;font-weight:bold}.unpaid{color:#b22;font-weight:bold}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{width:auto;flex:1;min-width:130px}.notice{padding:12px;background:#fff8df;border-left:4px solid #d6a400;border-radius:6px}
 </style>
 </head>
 <body>
 <header><h2>FCPS & GDSS.2018 YOUTH ORGANIZATION</h2><p>Tsarin Rajistar Membobi da Gudanar da Kuɗaɗen Wata-wata</p></header>
 <main>
 <div id="message" role="status" aria-live="polite"></div>
-<section id="loginBox" class="card">
-<h3>Shiga Cikin Tsarin (Login)</h3>
-<input id="email" type="email" placeholder="Email" autocomplete="username">
-<input id="password" type="password" placeholder="Password" autocomplete="current-password">
-<button id="loginButton" onclick="login()">Shiga</button>
-<p class="small">Shiga da email da password na asusun da aka yi rajista a Supabase.</p>
+
+<section id="authBox" class="card">
+ <div class="tabs"><button type="button" id="showLogin">Shiga (Login)</button><button type="button" id="showSignup" class="secondary">Yi Rajista</button></div>
+ <div id="loginPanel">
+  <h3>Shiga Cikin Tsarin</h3>
+  <input id="loginEmail" type="email" placeholder="Email" autocomplete="username">
+  <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="loginBtn" type="button">Shiga</button>
+ </div>
+ <div id="signupPanel" class="hidden">
+  <h3>Rajistar Sabon Memba</h3>
+  <input id="signupName" placeholder="Cikakken suna">
+  <input id="signupPhone" type="tel" placeholder="Lambar waya">
+  <input id="signupEmail" type="email" placeholder="Email">
+  <input id="signupPassword" type="password" placeholder="Password (aƙalla haruffa 6)" autocomplete="new-password">
+  <button id="signupBtn" type="button">Aika Rajista</button>
+  <p class="small">Bayan rajista, za a jira amincewar Chairman ko Secretary kafin a buɗe damar shiga.</p>
+ </div>
 </section>
+
+<section id="statusBox" class="card hidden">
+ <h3 id="statusTitle">Matsayin Rajista</h3><p id="statusText"></p>
+ <button type="button" class="secondary" id="statusLogout">Fita</button>
+</section>
+
 <section id="app" class="hidden">
-<div class="card"><p id="welcome"></p><button class="secondary" onclick="logout()">Fita (Logout)</button></div>
-<div class="card"><h3>Rahoton Kuɗaɗen Wata</h3><label for="month">Zaɓi wata:</label><input type="month" id="month">
-<div class="stats"><p>Jimillar membobi: <b id="totalMembers">0</b></p><p>Waɗanda suka biya: <b id="paidCount">0</b></p><p>Waɗanda ba su biya ba: <b id="unpaidCount">0</b></p><p>Jimillar kuɗin da aka biya: <b id="paidAmount">₦0</b></p></div></div>
-<div class="card"><h3>Rajistar Sabon Memba</h3><input id="newName" placeholder="Cikakken sunan memba"><input id="newPosition" placeholder="Matsayi (idan akwai)"><input id="newPhone" placeholder="Lambar waya (idan akwai)"><button onclick="addMember()">Ƙara Sabon Memba</button></div>
-<div class="card"><h3>Jerin Membobi da Biyan Kuɗi</h3>
-<p class="small">Zaɓi hoton rasit/shaida (JPG, PNG ko WebP, bai wuce 5MB ba), sannan ka danna “Tabbatar da Biya”.</p>
-<input id="search" placeholder="Nemo memba..." oninput="renderMembers()">
-<div class="tablewrap"><table><thead><tr><th>Lambar Memba / Suna</th><th>Matsayi</th><th>Halin Biyan Kuɗi</th><th>Shaidar Biya</th><th>Aiki</th></tr></thead><tbody id="membersTable"></tbody></table></div>
-</div></section></main>
+ <div class="card"><p id="welcome"></p><button class="secondary" id="logoutBtn">Fita (Logout)</button></div>
+ <section id="memberProfile" class="card hidden"><h3>Bayanan Membobinka</h3><div id="profileText"></div></section>
+ <section id="approvalCard" class="card hidden">
+  <h3>Rajistocin da ke jiran Amincewa</h3>
+  <p class="small">Chairman ko Secretary ne kawai zai iya amincewa ko ƙin amincewa.</p>
+  <div class="tablewrap"><table><thead><tr><th>Suna</th><th>Email</th><th>Waya</th><th>Aiki</th></tr></thead><tbody id="pendingTable"></tbody></table></div>
+ </section>
+ <section id="membersCard" class="card hidden">
+  <h3>Jerin Membobi</h3>
+  <input id="memberSearch" placeholder="Nemo memba...">
+  <div class="tablewrap"><table><thead><tr><th>Lambar Memba</th><th>Suna</th><th>Matsayi</th><th>Hali</th></tr></thead><tbody id="membersTable"></tbody></table></div>
+  <div id="addMemberArea" class="hidden"><h3>Ƙara Sabon Memba</h3>
+   <input id="newName" placeholder="Cikakken suna"><input id="newPosition" placeholder="Matsayi"><input id="newPhone" placeholder="Lambar waya">
+   <button id="addMemberBtn" type="button">Ƙara Memba</button>
+  </div>
+ </section>
+ <section id="financeCard" class="card hidden">
+  <h3>Rahoton Kuɗaɗen Wata</h3>
+  <label for="month">Zaɓi wata:</label><input type="month" id="month">
+  <div class="stats"><p>Jimillar membobi: <b id="totalMembers">0</b></p><p>Waɗanda suka biya: <b id="paidCount">0</b></p><p>Waɗanda ba su biya ba: <b id="unpaidCount">0</b></p><p>Jimillar kuɗin da aka biya: <b id="paidAmount">₦0</b></p></div>
+  <p class="small">Adadin kuɗin wata: ₦1,500. Shaidar biya: JPG, PNG ko WebP, bai wuce 5MB ba.</p>
+  <input id="financeSearch" placeholder="Nemo memba...">
+  <div class="tablewrap"><table><thead><tr><th>Memba</th><th>Halin Biya</th><th>Shaida</th><th>Aiki</th></tr></thead><tbody id="financeTable"></tbody></table></div>
+ </section>
+</section>
+</main>
+
 <script>
 const SUPABASE_URL="https://cajfscgvnhtczkmixiap.supabase.co";
 const SUPABASE_KEY="sb_publishable_SuDwE0h8ILQAsDw23ghzYQ_ALD-wwy4";
 const PROOF_BUCKET="payment-proofs";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let currentUser=null,members=[],contributions=[];
-let selectedMonth=localMonth();
-function localMonth(){const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")}
-function monthAsDate(m){return m+"-01"}
-document.getElementById("month").value=selectedMonth;
-document.getElementById("month").addEventListener("change",async e=>{if(!e.target.value)return;selectedMonth=e.target.value;await loadContributions();renderMembers()});
-function message(t,error=false){const b=document.getElementById("message");b.textContent=t;b.style.color=error?"#b00020":"#08733f"}
-async function login(){
- const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
- if(!email||!password){message("Shigar da email da password.",true);return}
- message("Ana ƙoƙarin shiga...");document.getElementById("loginButton").disabled=true;
- const {data,error}=await db.auth.signInWithPassword({email,password});document.getElementById("loginButton").disabled=false;
- if(error){message("An kasa shiga: "+error.message,true);return}currentUser=data.user;await startApp()
-}
-async function logout(){const {error}=await db.auth.signOut();if(error){message("An kasa fita: "+error.message,true);return}
- currentUser=null;document.getElementById("app").classList.add("hidden");document.getElementById("loginBox").classList.remove("hidden");message("Ka fita daga tsarin.")}
-async function startApp(){document.getElementById("loginBox").classList.add("hidden");document.getElementById("app").classList.remove("hidden");
- document.getElementById("welcome").textContent="An shiga cikin nasara: "+currentUser.email;
- await loadMembers();await loadContributions();renderMembers();message("An haɗa da Supabase cikin nasara.")}
-async function loadMembers(){const {data,error}=await db.from("members").select("id,member_code,full_name,position,status").order("member_code",{ascending:true});
- if(error){message("Kuskuren karanta membobi: "+error.message,true);return}members=data||[];document.getElementById("totalMembers").textContent=members.length}
-async function loadContributions(){const {data,error}=await db.from("monthly_contributions").select("id,member_id,payment_month,amount,payment_status,proof_url").eq("payment_month",monthAsDate(selectedMonth));
- if(error){message("Kuskuren karanta kuɗi: "+error.message,true);return}contributions=data||[]}
-function contributionFor(id){return contributions.find(c=>c.member_id===id)}
+let currentUser=null, myMember=null, roles=[], members=[], contributions=[], selectedMonth=localMonth();
+const $=id=>document.getElementById(id);
+function localMonth(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function monthDate(m){return m+"-01"}
+function say(t,bad=false){$("message").textContent=t;$("message").style.color=bad?"#b00020":"#08733f"}
+function show(id,on=true){$(id).classList.toggle("hidden",!on)}
+function showLogin(){show("loginPanel");show("signupPanel",false);$("showLogin").className="";$("showSignup").className="secondary"}
+function showSignup(){show("loginPanel",false);show("signupPanel");$("showLogin").className="secondary";$("showSignup").className=""}
+$("showLogin").onclick=showLogin;$("showSignup").onclick=showSignup;
+$("loginBtn").onclick=login;$("signupBtn").onclick=signup;$("logoutBtn").onclick=logout;$("statusLogout").onclick=logout;
+$("month").value=selectedMonth;
+$("month").onchange=async()=>{if($("month").value){selectedMonth=$("month").value;await loadContributions();renderFinance()}};
+$("memberSearch").oninput=renderMembers;$("financeSearch").oninput=renderFinance;
+$("addMemberBtn").onclick=addMember;
 
-/* Gyaran View Proof: a buɗe sabon shafi nan take domin browser kada ya toshe shi,
-   sannan a samo signed URL daga Supabase. */
-function addProofLink(cell,path){
- if(!path)return;
- const btn=document.createElement("button");
- btn.type="button";btn.className="proof-link";btn.textContent="Duba shaidar biya";
- btn.onclick=async()=>{
-  let proofTab=null;
-  if(/^https?:\/\//i.test(path)){window.open(path,"_blank","noopener");return}
-  proofTab=window.open("about:blank","_blank");
-  if(!proofTab){message("Browser ya hana buɗe sabon shafi. Ka ba browser izinin pop-ups.",true);return}
-  proofTab.document.write("<p style='font-family:Arial;padding:20px'>Ana buɗe hoton shaida...</p>");
-  btn.disabled=true;message("Ana neman hoton shaidar biya...");
-  try{
-   const {data,error}=await db.storage.from(PROOF_BUCKET).createSignedUrl(path,3600);
-   if(error||!data?.signedUrl){proofTab.close();message("An kasa buɗe hoton: "+(error?.message||"Ba a samu hanyar hoton ba."),true);return}
-   proofTab.location.href=data.signedUrl;
-   message("An buɗe shaidar biya.")
-  }catch(err){if(proofTab&&!proofTab.closed)proofTab.close();message("Kuskuren buɗe hoto: "+err.message,true)}
-  finally{btn.disabled=false}
- };
- cell.appendChild(btn)
+async function signup(){
+ const full_name=$("signupName").value.trim(),phone=$("signupPhone").value.trim(),email=$("signupEmail").value.trim().toLowerCase(),password=$("signupPassword").value;
+ if(!full_name||!email||password.length<6){say("Cika suna da email; password ya zama aƙalla haruffa 6.",true);return}
+ $("signupBtn").disabled=true;say("Ana aika rajista...");
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,phone}}});
+ $("signupBtn").disabled=false;
+ if(error){say("An kasa yin rajista: "+error.message,true);return}
+ if(data.session){currentUser=data.user;await boot()}
+ else say("An karɓi rajistarka. Duba email domin tabbatarwa, sannan ka jira amincewar shugabanni.")
+}
+async function login(){
+ const email=$("loginEmail").value.trim(),password=$("loginPassword").value;
+ if(!email||!password){say("Shigar da email da password.",true);return}
+ $("loginBtn").disabled=true;say("Ana ƙoƙarin shiga...");
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ $("loginBtn").disabled=false;
+ if(error){say("An kasa shiga: "+error.message,true);return}
+ currentUser=data.user;await boot()
+}
+async function logout(){
+ const {error}=await db.auth.signOut();if(error){say("An kasa fita: "+error.message,true);return}
+ currentUser=null;myMember=null;roles=[];show("app",false);show("statusBox",false);show("authBox");say("Ka fita daga tsarin.");showLogin()
+}
+async function boot(){
+ show("authBox",false);show("statusBox",false);show("app",false);
+ say("Ana duba matsayin asusunka...");
+ const roleNames=["chairman","secretary","treasurer","auditor","sa"];
+ const checks=await Promise.all(roleNames.map(async r=>{const {data,error}=await db.rpc("has_org_role",{_roles:[r]});return !error&&data===true?r:null}));
+ roles=checks.filter(Boolean);
+ const {data:member,error}=await db.from("members").select("id,member_code,full_name,email,phone,position,status,approval_status").eq("auth_user_id",currentUser.id).maybeSingle();
+ if(error){say("An kasa karanta bayanan memba: "+error.message,true);show("authBox");return}
+ myMember=member;
+ if(!roles.length){
+  if(!myMember){show("statusBox");$("statusTitle").textContent="Ana jiran rajista";$("statusText").textContent="Ba a samu bayanan memba da ke da alaƙa da wannan asusu ba. Tuntuɓi Chairman ko Secretary.";return}
+  const approval=(myMember.approval_status||"pending").toLowerCase();
+  if(approval!=="approved"){show("statusBox");$("statusTitle").textContent=approval==="rejected"?"Ba a amince da rajistar ba":"Ana jiran amincewa";$("statusText").textContent=approval==="rejected"?"An ƙi amincewa da rajistarka. Tuntuɓi shugabanni domin ƙarin bayani.":"An karɓi rajistarka. Za ka iya shiga bayan Chairman ko Secretary ya amince da ita.";return}
+ }
+ show("app");$("welcome").textContent="Barka da zuwa, "+(myMember?.full_name||currentUser.email);
+ if(myMember){show("memberProfile");$("profileText").textContent="Suna: "+myMember.full_name+" | Lambar memba: "+(myMember.member_code||"—")+" | Matsayi: "+(myMember.position||"Memba")}
+ const isApprover=roles.includes("chairman")||roles.includes("secretary");
+ const canMembers=isApprover||roles.includes("treasurer")||roles.includes("auditor")||roles.includes("sa");
+ const canFinance=roles.some(r=>["chairman","secretary","treasurer","auditor"].includes(r));
+ show("approvalCard",isApprover);show("membersCard",canMembers);show("addMemberArea",isApprover);show("financeCard",canFinance);
+ if(isApprover)await loadPending();
+ if(canMembers)await loadMembers();
+ if(canFinance){await loadContributions();renderFinance()}
+ if(!roles.length&&!myMember){show("app",false);show("statusBox");$("statusText").textContent="Ba a gano matsayin memba ba."; }
+}
+async function loadPending(){
+ const {data,error}=await db.from("members").select("id,full_name,email,phone").eq("approval_status","pending").order("created_at",{ascending:true});
+ if(error){say("Kuskuren karanta rajistoci: "+error.message,true);return}
+ const tb=$("pendingTable");tb.innerHTML="";
+ (data||[]).forEach(m=>{const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td"),c=document.createElement("td"),d=document.createElement("td");
+ a.textContent=m.full_name||"—";b.textContent=m.email||"—";c.textContent=m.phone||"—";
+ const yes=document.createElement("button");yes.textContent="Amince";yes.onclick=()=>approvalAction(m.id,"approve_member");
+ const no=document.createElement("button");no.textContent="Ƙi";no.className="danger";no.onclick=()=>approvalAction(m.id,"reject_member");d.append(yes,no);tr.append(a,b,c,d);tb.append(tr)})
+}
+async function approvalAction(id,fn){
+ say("Ana sabunta matsayin rajista...");
+ const {error}=await db.rpc(fn,{member_id:id});
+ if(error){say("An kasa sabuntawa: "+error.message,true);return}
+ say("An sabunta matsayin rajista.");await loadPending()
+}
+async function loadMembers(){
+ const {data,error}=await db.from("members").select("id,member_code,full_name,position,status,approval_status").order("member_code",{ascending:true});
+ if(error){say("Kuskuren karanta membobi: "+error.message,true);return}
+ members=data||[];renderMembers()
 }
 function renderMembers(){
- const tbody=document.getElementById("membersTable"),search=document.getElementById("search").value.toLowerCase().trim();tbody.innerHTML="";
- let paid=0,unpaid=0,amount=0;
- members.forEach(m=>{const c=contributionFor(m.id);if(c&&c.payment_status==="paid"){paid++;amount+=Number(c.amount||1500)}else unpaid++});
- members.filter(m=>(m.full_name||"").toLowerCase().includes(search)||(m.member_code||"").toLowerCase().includes(search)).forEach(m=>{
-  const c=contributionFor(m.id),isPaid=!!(c&&c.payment_status==="paid"),tr=document.createElement("tr");
-  const name=document.createElement("td");name.textContent=(m.member_code||"")+" — "+(m.full_name||"");
-  const pos=document.createElement("td");pos.textContent=m.position||"—";
-  const status=document.createElement("td");status.textContent=isPaid?"AN BIYA":"BA A BIYA BA";status.className=isPaid?"paid":"unpaid";
-  const proof=document.createElement("td");if(c?.proof_url)addProofLink(proof,c.proof_url);
-  const proofInput=document.createElement("input");proofInput.placeholder="Shaidar biya / link (na zaɓi)";proofInput.value=(c?.proof_url&&/^https?:\/\//i.test(c.proof_url))?c.proof_url:"";proof.appendChild(proofInput);
-  const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.setAttribute("aria-label","Zaɓi hoton shaidar biya");proof.appendChild(file);
-  const action=document.createElement("td"),btn=document.createElement("button");btn.textContent=isPaid?"Ajiye / Gyara":"Tabbatar da Biya";btn.onclick=()=>savePayment(m.id,"paid",proofInput.value,file.files[0]);
-  const noBtn=document.createElement("button");noBtn.textContent="Alama: Ba a biya ba";noBtn.className="secondary";noBtn.onclick=()=>savePayment(m.id,"unpaid",proofInput.value,null);
-  action.append(btn,noBtn);tr.append(name,pos,status,proof,action);tbody.appendChild(tr)
- });
- document.getElementById("paidCount").textContent=paid;document.getElementById("unpaidCount").textContent=unpaid;
- document.getElementById("paidAmount").textContent="₦"+amount.toLocaleString("en-NG")
-}
-async function savePayment(memberId,status,proofText,proofFile){
- if(!currentUser){message("Da fatan za a sake shiga.",true);return}let proofPath=proofText.trim()||null;
- if(proofFile){
-  if(!["image/jpeg","image/png","image/webp"].includes(proofFile.type)){message("Hoton ya zama JPG, PNG ko WebP.",true);return}
-  if(proofFile.size>5*1024*1024){message("Hoton ya yi girma. Zaɓi hoto da bai wuce 5MB ba.",true);return}
-  const safe=proofFile.name.replace(/[^a-zA-Z0-9._-]/g,"_"),objectPath=currentUser.id+"/"+memberId+"/"+selectedMonth+"-"+Date.now()+"-"+safe;
-  message("Ana loda hoton shaidar biya...");
-  const {data,error}=await db.storage.from(PROOF_BUCKET).upload(objectPath,proofFile,{cacheControl:"3600",upsert:false,contentType:proofFile.type});
-  if(error){message("An kasa loda hoton: "+error.message,true);return}proofPath=data.path
- } else if(!proofPath) {
-  const old=contributionFor(memberId);proofPath=old?.proof_url||null;
- }
- const row={member_id:memberId,payment_month:monthAsDate(selectedMonth),amount:1500,payment_status:status,proof_url:proofPath,recorded_by:currentUser.id,updated_at:new Date().toISOString()};
- message("Ana ajiye bayanin biyan kuɗi...");
- const {error}=await db.from("monthly_contributions").upsert(row,{onConflict:"member_id,payment_month"});
- if(error){message("An loda hoton, amma ba a iya ajiye bayanin biya ba: "+error.message,true);return}
- await loadContributions();renderMembers();message(status==="paid"?"An tabbatar da biya kuma an ajiye shaidarsa.":"An yi alama cewa ba a biya ba.")
+ const tb=$("membersTable");tb.innerHTML="";const q=$("memberSearch").value.toLowerCase().trim();
+ members.filter(m=>(m.full_name||"").toLowerCase().includes(q)||(m.member_code||"").toLowerCase().includes(q)).forEach(m=>{
+  const tr=document.createElement("tr");[m.member_code||"—",m.full_name||"—",m.position||"—",m.approval_status||m.status||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});tb.append(tr)
+ })
 }
 async function addMember(){
- const full_name=document.getElementById("newName").value.trim(),position=document.getElementById("newPosition").value.trim(),phone=document.getElementById("newPhone").value.trim();
- if(!full_name){message("Rubuta sunan sabon memba.",true);return}
- const {data,error}=await db.from("members").select("member_code").order("member_code",{ascending:false}).limit(1);
- if(error){message("An kasa duba lambar memba: "+error.message,true);return}
- let next=1;if(data&&data.length){const last=parseInt((data[0].member_code||"FCPS-000").replace("FCPS-",""),10);next=(Number.isNaN(last)?0:last)+1}
- const member_code="FCPS-"+String(next).padStart(3,"0");
- const {error:insertError}=await db.from("members").insert({member_code,full_name,position:position||null,phone:phone||null,status:"active"});
- if(insertError){message("An kasa ƙara memba: "+insertError.message,true);return}
- document.getElementById("newName").value="";document.getElementById("newPosition").value="";document.getElementById("newPhone").value="";
- message("An ƙara sabon memba: "+member_code);await loadMembers();renderMembers()
+ const full_name=$("newName").value.trim(),position=$("newPosition").value.trim(),phone=$("newPhone").value.trim();
+ if(!full_name){say("Rubuta sunan memba.",true);return}
+ const {data,error}=await db.from("members").insert({full_name,position:position||null,phone:phone||null,status:"active",approval_status:"approved"}).select().single();
+ if(error){say("An kasa ƙara memba: "+error.message,true);return}
+ say("An ƙara memba cikin nasara.");$("newName").value="";$("newPosition").value="";$("newPhone").value="";await loadMembers()
 }
-db.auth.getSession().then(async({data,error})=>{if(error){message("Kuskuren duba zaman shiga: "+error.message,true);return}
- if(data.session){currentUser=data.session.user;await startApp()}})
+async function loadContributions(){
+ const {data,error}=await db.from("monthly_contributions").select("id,member_id,payment_month,amount,payment_status,proof_url").eq("payment_month",monthDate(selectedMonth));
+ if(error){say("Kuskuren karanta kuɗi: "+error.message,true);return}
+ contributions=data||[]
+}
+function contributionFor(id){return contributions.find(c=>c.member_id===id)}
+function renderFinance(){
+ const tb=$("financeTable");tb.innerHTML="";let paid=0,unpaid=0,total=0;
+ members.forEach(m=>{const c=contributionFor(m.id);if(c?.payment_status==="paid"){paid++;total+=Number(c.amount||1500)}else unpaid++});
+ $("totalMembers").textContent=members.length;$("paidCount").textContent=paid;$("unpaidCount").textContent=unpaid;$("paidAmount").textContent="₦"+total.toLocaleString("en-NG");
+ const q=$("financeSearch").value.toLowerCase().trim();
+ members.filter(m=>(m.full_name||"").toLowerCase().includes(q)||(m.member_code||"").toLowerCase().includes(q)).forEach(m=>{
+  const c=contributionFor(m.id),isPaid=c?.payment_status==="paid",tr=document.createElement("tr"),name=document.createElement("td"),st=document.createElement("td"),proof=document.createElement("td"),act=document.createElement("td");
+  name.textContent=(m.member_code||"")+" — "+m.full_name;st.textContent=isPaid?"AN BIYA":"BA A BIYA BA";st.className=isPaid?"paid":"unpaid";
+  if(c?.proof_url){const link=document.createElement("a");link.href=c.proof_url;link.target="_blank";link.rel="noopener";link.textContent="Duba shaida";proof.append(link)}
+  const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.setAttribute("aria-label","Hoton shaidar biya");proof.append(file);
+  const yes=document.createElement("button");yes.textContent="Tabbatar da Biya";yes.onclick=()=>savePayment(m.id,"paid",file.files[0]);
+  const no=document.createElement("button");no.textContent="Ba a biya ba";no.className="secondary";no.onclick=()=>savePayment(m.id,"unpaid",null);
+  act.append(yes,no);tr.append(name,st,proof,act);tb.append(tr)
+ })
+}
+async function savePayment(memberId,status,file){
+ let proofPath=contributionFor(memberId)?.proof_url||null;
+ if(file){
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){say("Zaɓi JPG, PNG ko WebP.",true);return}
+  if(file.size>5*1024*1024){say("Hoton bai kamata ya wuce 5MB ba.",true);return}
+  const path=currentUser.id+"/"+memberId+"/"+selectedMonth+"-"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  say("Ana loda hoton shaida...");
+  const {data,error}=await db.storage.from(PROOF_BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+  if(error){say("An kasa loda hoto: "+error.message,true);return}proofPath=data.path
+ }
+ const row={member_id:memberId,payment_month:monthDate(selectedMonth),amount:1500,payment_status:status,proof_url:proofPath,recorded_by:currentUser.id,updated_at:new Date().toISOString()};
+ say("Ana ajiye bayanin biya...");
+ const {error}=await db.from("monthly_contributions").upsert(row,{onConflict:"member_id,payment_month"});
+ if(error){say("An kasa ajiye bayanin biya: "+error.message,true);return}
+ await loadContributions();renderFinance();say(status==="paid"?"An tabbatar da biya.":"An yi alama cewa ba a biya ba.")
+}
+db.auth.getSession().then(async({data,error})=>{if(error){say(error.message,true);return}if(data.session){currentUser=data.session.user;await boot()}});
+db.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_IN"&&session&&!currentUser){currentUser=session.user;await boot()}});
 </script>
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(error => console.error("App setup:", error));
-  });
-}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.log(e)))}
 </script>
-</body>
-</html>
+</body></html>
